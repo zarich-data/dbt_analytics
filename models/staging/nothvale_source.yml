@@ -1,0 +1,71 @@
+sources:
+  - name: northvale
+    description: >
+      Raw CSV exports from the Northvale shop (Ghana), uploaded to Databricks
+      Unity Catalog. Loaded as-is, with no cleaning, so text fields can have
+      mixed case and stray spaces. Staging models clean them.
+    database: workspace
+    schema: northvale_raw
+
+    tables:
+      - name: raw_customers
+        description: One row per customer account.
+        columns:
+          - name: id
+            description: Customer ID. Primary key.
+          - name: first_name
+          - name: last_name
+          - name: email
+            description: Contact email. Not guaranteed lower case or trimmed.
+          - name: province
+            description: Province/region code that joins to the provinces seed. Not guaranteed upper case.
+          - name: signup_at
+            description: Timestamp when the account was created.
+          - name: marketing_opt_in
+            description: "'Y' or 'N' flag for marketing consent. Case may vary."
+
+      - name: raw_orders
+        description: One row per order. Status text is not clean (mixed case, spaces).
+        columns:
+          - name: id
+            description: Order ID. Primary key.
+          - name: customer_id
+            description: Customer who placed the order. Joins to raw_customers.id.
+          - name: ordered_at
+            description: Timestamp when the order was placed.
+          - name: status
+            description: Order status (placed, shipped, completed, returned, cancelled), with inconsistent case and spacing.
+          - name: shipping_cents
+            description: Shipping fee as an integer in the smallest currency unit (pesewas).
+
+      - name: raw_order_items
+        description: One row per product line in an order. Prices are in the smallest currency unit (pesewas).
+        columns:
+          - name: id
+            description: Order line ID. Primary key.
+          - name: order_id
+            description: Parent order. Joins to raw_orders.id.
+          - name: sku
+            description: Product SKU.
+          - name: category_code
+            description: Category code that joins to the product_categories seed. Case may vary.
+          - name: quantity
+            description: Units purchased on this line.
+          - name: unit_price_cents
+            description: Price per unit as an integer in the smallest currency unit (pesewas).
+
+      - name: raw_payments
+        description: One row per payment attempt, including failed and pending ones. Amounts are in the smallest currency unit (pesewas).
+        columns:
+          - name: id
+            description: Payment ID. Primary key.
+          - name: order_id
+            description: Order the payment belongs to. Joins to raw_orders.id.
+          - name: payment_method
+            description: Method used (credit_card, paypal, apple_pay, gift_card). Case may vary.
+          - name: amount_cents
+            description: Payment amount as an integer in the smallest currency unit (pesewas).
+          - name: status
+            description: Payment outcome (success, failed, pending). Case may vary.
+          - name: created_at
+            description: Timestamp when the payment attempt was made.
